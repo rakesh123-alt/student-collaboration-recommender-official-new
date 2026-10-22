@@ -1,0 +1,78 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Student Collaboration Recommender</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--tx:#1b1f2a;--mu:#667085;--bd:#e3e6ee;--ac:#4f46e5;--s1:#4f46e5;--s2:#0d9488;--s3:#d97706}
+@media(prefers-color-scheme:dark){:root{--bg:#12141b;--card:#1b1e28;--tx:#e8eaf2;--mu:#98a0b3;--bd:#2c3040;--ac:#8b86ff;--s1:#8b86ff;--s2:#2dd4bf;--s3:#fbbf24}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:980px;margin:0 auto;padding:20px 16px 40px}h1{font-size:22px;margin:0 0 4px}.sub{color:var(--mu);margin:0 0 14px}
+.badge{display:inline-block;font-size:12px;border:1px solid var(--bd);border-radius:999px;padding:2px 10px;color:var(--mu);margin-left:6px}
+.tabs{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}.tabs button{padding:8px 16px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer;font:inherit}
+.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.panel,.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+label{display:block;font-size:12px;color:var(--mu);margin-bottom:4px}select,input[type=range]{width:100%}
+select{padding:8px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit}
+.me{margin:14px 0;font-size:13px;color:var(--mu)}.me b{color:var(--tx)}
+details{margin-top:12px;font-size:13px;color:var(--mu)}summary{cursor:pointer;color:var(--tx);font-weight:600}details p{margin:6px 0}
+.card{margin-top:12px}.hd{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.rk{display:inline-flex;width:28px;height:28px;border-radius:50%;background:var(--ac);color:#fff;align-items:center;justify-content:center;font-weight:600;margin-right:10px;font-size:13px}
+.sc{text-align:right;font-size:20px;font-weight:700;color:var(--ac)}.sc small{display:block;font-size:11px;font-weight:400;color:var(--mu)}.meta{color:var(--mu);font-size:13px}
+.bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0 4px}
+.bar{font-size:12px;color:var(--mu)}.bar i{display:block;height:6px;border-radius:4px;background:var(--bd);margin-top:3px;overflow:hidden}.bar i u{display:block;height:100%}
+.fx{font-size:12px;color:var(--mu);font-family:ui-monospace,Consolas,monospace;margin:2px 0 6px}
+.why{font-size:14px;margin:6px 0}.note{font-size:12px;color:var(--mu);margin-top:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 10px;border-bottom:1px solid var(--bd);text-align:right}th:first-child,td:first-child{text-align:left}td.b{font-weight:700;color:var(--ac)}.ov{overflow-x:auto}
+.err{color:#d92d20}.rt{display:flex;gap:6px;margin-top:8px}.rt button{width:38px;padding:6px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);cursor:pointer}.rt button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+</style></head><body><div class="w">
+<h1>🤝 Student Collaboration Recommender <span class="badge" id="be">connecting…</span></h1>
+<p class="sub">Hybrid matching: semantic + skill (similar / complementary) + context. The page calls a Flask back end that runs the Python model.</p>
+<div class="tabs"><button id="t1" class="on">Recommendations</button><button id="t2">Evaluation</button><button id="t3">Rate matches</button></div>
+<div id="v1"><div class="panel"><div class="grid">
+<div><label>Find collaborators for</label><select id="stu"></select></div>
+<div><label>Top-K: <span id="kv">5</span></label><input type="range" id="k" min="1" max="10" value="5"></div>
+<div><label>Semantic weight: <span id="w1v"></span></label><input type="range" id="w1" min="0" max="100" value="40"></div>
+<div><label>Skill weight: <span id="w2v"></span></label><input type="range" id="w2" min="0" max="100" value="30"></div>
+<div><label>Context weight: <span id="w3v"></span></label><input type="range" id="w3" min="0" max="100" value="30"></div>
+</div>
+<details><summary>How the score is calculated</summary>
+<p><b>Final score = w_semantic × Semantic + w_skill × Skill + w_context × Context.</b> The weights are rescaled to add up to 1; if all are 0 the defaults (0.40 / 0.30 / 0.30) are used.</p>
+<p><b>Semantic:</b> SBERT embeddings of interests, project area and skills, compared by cosine similarity and rescaled across the cohort (SBERT rates almost every AI/ML profile pair as very similar).</p>
+<p><b>Skill:</b> overlap if the student asked for "Similar Skills"; share of the match's skills the student lacks if they asked for "Different Skill Set" / "Complementary Skills"; an average of both otherwise.</p>
+<p><b>Context:</b> 35% shared collaboration preferences, 25% same project area, 15% shared activities, 10% same department, 15% closeness in year.</p>
+<p>The three bars on a card never change for a given pair; the sliders change the final score, the ranking and who appears in the Top-K. Match % = score ÷ best score, so the best match is always 100%.</p></details></div>
+<div class="me" id="me"></div><div id="out"></div></div>
+<div id="v2" style="display:none"><div class="panel"><div id="ev">Loading…</div></div>
+<div class="panel" style="margin-top:12px"><h3 style="margin:0 0 8px;font-size:16px">Human evaluation (from student ratings)</h3><div id="hv">Loading…</div></div>
+<p class="note"><b>Indicators (higher is better):</b> InterestRelevance = overlap of interests; PrefOverlap = overlap of collaboration preferences; SkillPrefFit = how well matches suit each student's similar/complementary preference; Context = mean context score; Coverage = share of students recommended to someone; Reciprocity = share of recommended pairs where the other student would also be recommended back. A single-signal method naturally wins its own indicator; the hybrid's value is balance. All indicators come from the same profile fields the model uses, so they are consistency checks, not accuracy. Precision@K and NDCG@K come only from student ratings.</p></div>
+<div id="v3" style="display:none"><div class="panel"><label>I am</label><select id="rater"></select><p class="meta">Rate how likely you would be to collaborate with each student: 1 = no, 5 = definitely. The list mixes all four methods and hides scores.</p></div><div id="rl"></div></div>
+</div><script>
+const $=id=>document.getElementById(id);let ST=[],ZERO=false;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ord=n=>n+(n>=1&&n<=3?['','st','nd','rd'][n]:'th');
+const api=async u=>{const r=await fetch(u);const d=await r.json();if(!r.ok)throw new Error(d.error||r.status);return d};
+function wts(){let w=[+$('w1').value,+$('w2').value,+$('w3').value];const t=w.reduce((a,b)=>a+b,0);ZERO=t===0;if(ZERO)w=[40,30,30];const t2=ZERO?100:t;w=w.map(x=>x/t2);
+ ['w1v','w2v','w3v'].forEach((id,i)=>$(id).textContent=w[i].toFixed(2));$('kv').textContent=$('k').value;return w}
+async function run(){try{const w=wts(),sid=$('stu').value,s=ST.find(x=>x.student_id==sid);
+ $('me').innerHTML=`<b>${esc(s.name)}</b> · ${esc(s.department)} · ${s.year?ord(s.year)+' year':''} · ${esc(s.level)} · skill preference: <b>${esc(s.skill_mode)}</b><br>Skills: ${esc(s.skills.join(', '))} · Interests: ${esc(s.interests.join(', '))}<br>Wants: ${esc(s.prefs.join(', '))}${ZERO?'<br><b>All weights are 0, so the default weights (0.40 / 0.30 / 0.30) are used.</b>':''}`;
+ const d=await api(`/api/recommend?student_id=${sid}&k=${$('k').value}&w_sem=${w[0]}&w_skill=${w[1]}&w_ctx=${w[2]}`);
+ const top=d.results[0]?d.results[0].score:1,bar=(l,v,c)=>`<div class="bar">${l} ${(v*100).toFixed(0)}%<i><u style="width:${Math.min(v,1)*100}%;background:var(${c})"></u></i></div>`;
+ $('out').innerHTML=d.results.map((r,n)=>`<div class="card"><div class="hd"><div><span class="rk">${n+1}</span><b>${esc(r.name)}</b> <span class="meta">${esc(r.department)} · ${r.year?ord(r.year)+' yr':''}</span></div><div class="sc">${top>0?(r.score/top*100).toFixed(0):0}%<small>match · score ${r.score.toFixed(2)}</small></div></div>
+ <div class="bars">${bar('Semantic',r.semantic,'--s1')}${bar('Skill ('+esc(r.skill_mode)+')',r.skill,'--s2')}${bar('Context',r.context,'--s3')}</div>
+ <div class="fx">${w[0].toFixed(2)}×${r.semantic.toFixed(2)} + ${w[1].toFixed(2)}×${r.skill.toFixed(2)} + ${w[2].toFixed(2)}×${r.context.toFixed(2)} = ${r.score.toFixed(2)}</div><div class="why">${esc(r.why)}</div></div>`).join('')}
+ catch(e){$('out').innerHTML='<p class="err">Back end error: '+esc(e.message)+'</p>'}}
+async function evalTab(){try{const w=wts(),d=await api(`/api/evaluation?k=5&w_sem=${w[0]}&w_skill=${w[1]}&w_ctx=${w[2]}`);
+ const cols=Object.keys(d.table[0]).filter(c=>c!='method'),mx={};cols.forEach(c=>mx[c]=Math.max(...d.table.filter(r=>r.method!='random (baseline)').map(r=>r[c])));
+ $('ev').innerHTML=`<p class="meta">Top-${d.k} lists · ${d.n_students} students · semantic backend: ${esc(d.backend)}</p><div class="ov"><table><tr><th>Method</th>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr>${d.table.map(r=>`<tr><td>${esc(r.method)}</td>${cols.map(c=>`<td class="${r[c]==mx[c]&&r.method!='random (baseline)'?'b':''}">${r[c].toFixed(3)}</td>`).join('')}</tr>`).join('')}</table></div>`}catch(e){$('ev').innerHTML='<p class="err">'+esc(e.message)+'</p>'}}
+async function humanEval(){try{const w=wts(),d=await api(`/api/rated_eval?k=5&w_sem=${w[0]}&w_skill=${w[1]}&w_ctx=${w[2]}`);
+ if(!d.table){$('hv').innerHTML='<p class="meta">'+esc(d.message)+'</p>';return}
+ const cols=Object.keys(d.table[0]).filter(c=>c!='method');
+ $('hv').innerHTML=`<p class="meta">${d.n_complete} students fully rated · ${d.n_ratings} ratings · relevant = rating ≥ 4 · Top-5 overlap under ±30% weight noise: ${(d.stability*100).toFixed(0)}%</p><div class="ov"><table><tr><th>Method</th>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr>${d.table.map(r=>`<tr><td>${esc(r.method)}</td>${cols.map(c=>`<td>${typeof r[c]=='number'?r[c].toFixed(3):esc(r[c]??'–')}</td>`).join('')}</tr>`).join('')}</table></div><p class="meta">Weights maximising NDCG on these ratings: semantic ${d.best_w[0]}, skill ${d.best_w[1]}, context ${d.best_w[2]} (NDCG ${d.best_ndcg.toFixed(3)}). Tuned on the same ratings, so indicative only.</p>`}catch(e){$('hv').innerHTML='<p class="err">'+esc(e.message)+'</p>'}}
+async function rateTab(){try{const d=await api('/api/pool?student_id='+$('rater').value);
+ $('rl').innerHTML=`<p class="meta">${d.items.filter(x=>x.rating).length}/${d.items.length} rated</p>`+d.items.map(x=>`<div class="card"><b>${esc(x.name)}</b> <span class="meta">${esc(x.department)} · ${x.year?ord(x.year)+' yr':''}</span><div class="why">Skills: ${esc(x.skills.join(', '))}<br>Interests: ${esc(x.interests.join(', '))}</div><div class="rt" data-c="${esc(x.student_id)}">${[1,2,3,4,5].map(v=>`<button class="${x.rating==v?'on':''}" data-v="${v}">${v}</button>`).join('')}</div></div>`).join('')}catch(e){$('rl').innerHTML='<p class="err">'+esc(e.message)+'</p>'}}
+document.addEventListener('click',async e=>{const b=e.target.closest('.rt button');if(!b)return;await fetch('/api/rate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({student_id:$('rater').value,candidate_id:b.parentElement.dataset.c,rating:+b.dataset.v})});rateTab()});
+function tab(n){['v1','v2','v3'].forEach((v,i)=>$(v).style.display=i+1==n?'':'none');['t1','t2','t3'].forEach((t,i)=>$(t).className=i+1==n?'on':'');if(n==2){evalTab();humanEval()}if(n==3)rateTab()}
+$('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);$('t3').onclick=()=>tab(3);$('rater').addEventListener('input',()=>rateTab());
+['stu','k','w1','w2','w3'].forEach(id=>$(id).addEventListener('input',()=>{run();if($('v2').style.display!='none')evalTab()}));
+(async()=>{try{const d=await api('/api/students');ST=d.students;$('be').textContent='semantic: '+(d.backend=='sbert'?'SBERT':'TF-IDF');
+ $('stu').innerHTML=ST.map(s=>`<option value="${esc(s.student_id)}">${esc(s.name)} (${esc(s.student_id)})</option>`).join('');$('rater').innerHTML=$('stu').innerHTML;run()}
+ catch(e){$('be').textContent='back end offline';$('out').innerHTML='<p class="err">Start the server: python app.py, then open http://localhost:5000</p>'}})();
+</script></body></html>
