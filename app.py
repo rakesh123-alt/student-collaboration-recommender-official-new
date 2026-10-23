@@ -9,7 +9,8 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 app = Flask(__name__)
 R = Recommender(os.path.join(BASE, "students.csv"), backend="tfidf")   # falls back to TF-IDF if SBERT cannot load
 RP = os.environ.get("RATINGS_PATH", os.path.join(BASE, "ratings.csv"))
-LOCK = threading.Lock()
+LOCK = threading.Lock()  
+FORM_SECRET = os.environ.get("FORM_SECRET", "")
 
 
 @app.errorhandler(ValueError)
