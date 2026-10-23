@@ -44,7 +44,7 @@ def norm_dept(d):
 
 
 class Recommender:
-    def __init__(self, csv="students.csv", backend="sbert", model="all-MiniLM-L6-v2", calibrate=True):
+    def __init__(self, csv="students.csv", backend="tfidf", model="all-MiniLM-L6-v2", calibrate=True):
         df = pd.read_csv(csv)
         missing = [c for c in REQUIRED if c not in df.columns]
         if missing:
